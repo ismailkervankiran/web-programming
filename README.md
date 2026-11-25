@@ -142,3 +142,16 @@ npm run dev
 ```
 
 Ayrıntılar (schema kuralları, REST sözleşmesi, test istekleri): [`backend/README.md`](backend/README.md).
+
+## Sprint 9 — Tam CRUD ve sorgular
+
+Sözleşmeye dört satır eklendi: `PATCH /events/:id` (200, sadece gönderilen alanlar değişir), `DELETE /events/:id` (204, gövde yok), `GET /events?search=&category=` (başlıkta arama, büyük/küçük harf duyarsız) ve `GET /events/upcoming` (bugün ve sonrası, en yakın önce). Tarih API'de `GG-AA-YYYY` ("15-10-2026"), veritabanında gerçek `Date`. Seed'deki 6 etkinlikten 2'si geçmiş tarihli.
+
+```bash
+cd backend
+npm run seed   # 6 etkinlik (2'si geçmiş tarihli)
+npm run dev
+newman run https://webdersi.vercel.app/test.json   # 18 istek, 45 test
+```
+
+Ayrıntılar: [`backend/README.md`](backend/README.md). Collection Runner sonucu: `backend/requests/run-results.json`.
