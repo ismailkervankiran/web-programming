@@ -79,7 +79,7 @@ Bütün hatalar aynı biçimde döner:
 | `src/data/seed-events.js` | 6 örnek etkinlik (id'siz, 2'si geçmiş tarihli) |
 | `src/seed.js` | `npm run seed`: önce `deleteMany`, sonra `insertMany` |
 | `requests/kampus-api.json` | Postman collection (v2.1): 12 test isteği |
-| `requests/run-results.json` | Ders collection'ının (`webdersi.vercel.app/test.json`) Collection Runner sonucu |
+| `requests/run-results.json` | Ders collection'ının (`webdersi.vercel.app/test.json`) newman sonucu: 18 istek, 45 test, 0 hata |
 
 ## Test istekleri (`requests/kampus-api.json`)
 

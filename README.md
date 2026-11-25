@@ -154,4 +154,4 @@ npm run dev
 newman run https://webdersi.vercel.app/test.json   # 18 istek, 45 test
 ```
 
-Ayrıntılar: [`backend/README.md`](backend/README.md). Collection Runner sonucu: `backend/requests/run-results.json`.
+Ayrıntılar: [`backend/README.md`](backend/README.md). Ders collection'ının newman sonucu (18 istek, 45 test, 0 hata): `backend/requests/run-results.json`.
