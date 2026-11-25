@@ -14,10 +14,17 @@ function isBadRequest(err) {
   return err.name === "ValidationError" || err.name === "CastError";
 }
 
-// GET /events  (?category=Atölye isteğe bağlı)
+// GET /events  (?search=atölye ve ?category=Atölye isteğe bağlı, ikisi birlikte de olur)
 export async function getEvents(req, res, next) {
   try {
-    const filter = req.query.category ? { category: req.query.category } : {};
+    const { category, search } = req.query;
+    const filter = {};
+    if (typeof category === "string" && category) filter.category = category;
+    if (typeof search === "string" && search) {
+      // ( * ? gibi işaretler regex'i bozmasın diye kaçırılır
+      const guvenli = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.title = { $regex: guvenli, $options: "i" }; // büyük/küçük harf fark etmez
+    }
     const events = await Event.find(filter).sort({ date: 1 });
     res.json(events);
   } catch (err) {
