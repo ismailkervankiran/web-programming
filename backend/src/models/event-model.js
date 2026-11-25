@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { formatDate, parseDate } from "../utils/date.js";
 
 // Kurallar schema'da: kural dışı kayıt veritabanına girmez
 const eventSchema = new mongoose.Schema(
@@ -10,12 +11,17 @@ const eventSchema = new mongoose.Schema(
       enum: ["Seminer", "Atölye", "Söyleşi", "Yarışma"],
     },
     capacity: { type: Number, min: 0, default: 0 },
-    date: { type: String, required: true },
+    // Gelen "GG-AA-YYYY" Date olarak saklanır, yanıtta yine "GG-AA-YYYY" döner
+    date: { type: Date, required: true, set: parseDate, get: formatDate },
     time: { type: String, default: "" },
     location: { type: String, trim: true, default: "" },
     description: { type: String, trim: true, maxlength: 500, default: "" },
   },
-  { timestamps: true } // createdAt ve updatedAt kendiliğinden
+  {
+    timestamps: true, // createdAt ve updatedAt kendiliğinden
+    toJSON: { getters: true }, // JSON yanıtında date getter'ı çalışsın
+    id: false, // getters açıkken fazladan "id" alanı eklenmesin
+  }
 );
 
 // Model adı "Event" → MongoDB'de collection adı "events"
