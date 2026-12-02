@@ -1,5 +1,9 @@
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { User } from "../models/user-model.js";
+
+// Kullanıcı yok da parola yanlış da aynı mesaj: kimin kayıtlı olduğu anlaşılmasın
+const GIRIS_HATASI = "Invalid email or password";
 
 function badRequest(res, message) {
   return res.status(400).json({ error: { message } });
@@ -39,6 +43,37 @@ export async function register(req, res, next) {
       return res.status(409).json({ error: { message: "Email is already registered" } });
     }
     if (err.name === "ValidationError") return badRequest(res, err.message);
+    next(err);
+  }
+}
+
+// POST /auth/login  { email, password } → 200 { token, user }
+export async function login(req, res, next) {
+  try {
+    const body = req.body ?? {};
+    const email = text(body.email).toLowerCase();
+    const password = typeof body.password === "string" ? body.password : "";
+
+    if (!email || !password) {
+      return badRequest(res, "email and password are required");
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(401).json({ error: { message: GIRIS_HATASI } });
+    }
+    // Hash'ler === ile karşılaştırılamaz (salt); compare true/false verir
+    const dogru = await bcrypt.compare(password, user.passwordHash);
+    if (!dogru) {
+      return res.status(401).json({ error: { message: GIRIS_HATASI } });
+    }
+
+    // Payload'da sadece kullanıcının _id'si (sub); secret her zaman .env'den
+    const token = jwt.sign({ sub: user._id.toString() }, process.env.JWT_SECRET, {
+      expiresIn: process.env.JWT_EXPIRES_IN,
+    });
+    res.json({ token, user });
+  } catch (err) {
     next(err);
   }
 }
