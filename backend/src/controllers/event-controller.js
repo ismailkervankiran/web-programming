@@ -3,11 +3,21 @@ import { Event } from "../models/event-model.js";
 import { todayStart } from "../utils/date.js";
 
 // PATCH ile değiştirilemeyen alanlar
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+const KORUNAN_ALANLAR = ["_id", "owner", "createdAt", "updatedAt", "__v"];
 
 // Aynı 404 yanıtı tek yerde
 function notFound(res) {
   return res.status(404).json({ error: { message: "Event not found" } });
+}
+
+// Token geçerli ama etkinlik başkasının: "seni tanıyorum ama bu senin değil"
+function forbidden(res) {
+  return res.status(403).json({ error: { message: "You are not the owner of this event" } });
+}
+
+// owner bir ObjectId, req.user.id metin: === için ikisi de metne çevrilir
+function isOwner(event, user) {
+  return String(event.owner) === String(user.id);
 }
 
 // Schema kuralı (ValidationError) ya da yanlış tip (CastError, ör. tarih) → 400
@@ -56,10 +66,11 @@ export async function getEventById(req, res, next) {
   }
 }
 
-// POST /events  (kurallar schema'da: title, category, date zorunlu)
+// POST /events  (token gerekir; kurallar schema'da: title, category, date zorunlu)
 export async function createEvent(req, res, next) {
   try {
-    const event = await Event.create(req.body ?? {});
+    // Önce body, sonra owner: body'de sahte bir owner olsa bile token'daki kazanır
+    const event = await Event.create({ ...(req.body ?? {}), owner: req.user.id });
     res.status(201).json(event);
   } catch (err) {
     if (isBadRequest(err)) {
@@ -69,10 +80,15 @@ export async function createEvent(req, res, next) {
   }
 }
 
-// PATCH /events/:id  (sadece gönderilen alanlar değişir)
+// PATCH /events/:id  (sadece sahibi; sadece gönderilen alanlar değişir)
 export async function updateEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+
+    // Önce bul, sonra değiştir: yoksa 404, başkasınınsa 403
+    const mevcut = await Event.findById(req.params.id);
+    if (!mevcut) return notFound(res);
+    if (!isOwner(mevcut, req.user)) return forbidden(res);
 
     const body = req.body ?? {};
     if (Object.keys(body).length === 0) {
@@ -100,12 +116,14 @@ export async function updateEvent(req, res, next) {
   }
 }
 
-// DELETE /events/:id  (silindi: 204, gövde yok)
+// DELETE /events/:id  (sadece sahibi; silindi: 204, gövde yok)
 export async function deleteEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
-    const event = await Event.findByIdAndDelete(req.params.id);
+    const event = await Event.findById(req.params.id);
     if (!event) return notFound(res); // ikinci silme de buraya düşer
+    if (!isOwner(event, req.user)) return forbidden(res);
+    await event.deleteOne();
     res.status(204).end();
   } catch (err) {
     next(err);
