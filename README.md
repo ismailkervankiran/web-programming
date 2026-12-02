@@ -154,4 +154,19 @@ npm run dev
 newman run https://webdersi.vercel.app/test.json   # 18 istek, 45 test
 ```
 
-Ayrıntılar: [`backend/README.md`](backend/README.md). Ders collection'ının newman sonucu (18 istek, 45 test, 0 hata): `backend/requests/run-results.json`.
+Ayrıntılar: [`backend/README.md`](backend/README.md). Ders collection'ının Sprint 9 newman sonucu (18 istek, 45 test, 0 hata): `backend/requests/run-results.json`.
+
+## Sprint 10 — Kayıt, giriş ve JWT
+
+Kullanıcı kaydolur (`POST /auth/register`, parola bcrypt hash'i olarak saklanır), giriş yapar (`POST /auth/login` → `{ token, user }`) ve `GET /auth/me` ile kim olduğunu öğrenir. Etkinlik `POST`, `PATCH`, `DELETE` istekleri artık `Authorization: Bearer <token>` ister (yoksa 401); her etkinliğin bir `owner`'ı var ve başkasının etkinliğini değiştirmeye çalışan 403 alır. GET istekleri Sprint 9'daki gibi token'sız çalışır.
+
+```bash
+cd backend
+npm install
+cp .env.example .env   # MONGODB_URI ve JWT_SECRET'ı doldur
+npm run seed           # 1 seed kullanıcısı, 6 etkinlik
+npm run dev
+newman run requests/kampus-api.json   # 27 istek, 57 test
+```
+
+Ayrıntılar (sözleşme, kimlik ve yetki kuralları, ortam değişkenleri): [`backend/README.md`](backend/README.md).
