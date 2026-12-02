@@ -54,11 +54,8 @@ export async function login(req, res, next) {
     const email = text(body.email).toLowerCase();
     const password = typeof body.password === "string" ? body.password : "";
 
-    if (!email || !password) {
-      return badRequest(res, "email and password are required");
-    }
-
-    const user = await User.findOne({ email });
+    // Eksik e-posta da olmayan e-posta gibi: aynı 401, aynı mesaj
+    const user = email ? await User.findOne({ email }) : null;
     if (!user) {
       return res.status(401).json({ error: { message: GIRIS_HATASI } });
     }
@@ -70,9 +67,23 @@ export async function login(req, res, next) {
 
     // Payload'da sadece kullanıcının _id'si (sub); secret her zaman .env'den
     const token = jwt.sign({ sub: user._id.toString() }, process.env.JWT_SECRET, {
-      expiresIn: process.env.JWT_EXPIRES_IN,
+      expiresIn: process.env.JWT_EXPIRES_IN || "1h",
     });
     res.json({ token, user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /auth/me  (auth middleware'inden sonra) → 200 { _id, name, email }
+export async function me(req, res, next) {
+  try {
+    const user = await User.findById(req.user.id);
+    // Token geçerli ama kullanıcı silinmiş: artık tanımıyoruz
+    if (!user) {
+      return res.status(401).json({ error: { message: "User not found" } });
+    }
+    res.json(user);
   } catch (err) {
     next(err);
   }
