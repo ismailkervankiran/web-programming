@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Ortam değişkenleri repoya girmez, sadece örneği
+.env
+.env.*
+!.env.example
