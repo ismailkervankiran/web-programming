@@ -1,13 +1,13 @@
 # Kampüs Etkinlikleri — Backend (Express + MongoDB)
 
-Etkinlikleri JSON olarak veren Express sunucusu. Sprint 8'den itibaren veri MongoDB'de (Mongoose ile) duruyor: sunucu kapanıp açılınca POST ile eklenen kayıtlar kaybolmuyor. Sprint 9'da tam CRUD (PATCH, DELETE), arama/filtre ve yaklaşan etkinlikler eklendi. Sprint 10'da kayıt, giriş ve JWT geldi: etkinlik yazma istekleri token ister, etkinliği yalnızca sahibi değiştirebilir.
+Etkinlikleri JSON olarak veren Express sunucusu. Sprint 8'den itibaren veri MongoDB'de (Mongoose ile) duruyor: sunucu kapanıp açılınca POST ile eklenen kayıtlar kaybolmuyor. Sprint 9'da tam CRUD (PATCH, DELETE), arama/filtre ve yaklaşan etkinlikler eklendi. Sprint 10'da kayıt, giriş ve JWT geldi: etkinlik yazma istekleri token ister, etkinliği yalnızca sahibi değiştirebilir. Sprint 11'de React arayüzü bu API'ye bağlandı; CORS yalnızca `CORS_ORIGIN` adresine izin veriyor.
 
 ## Çalıştırma
 
 ```bash
 cd backend
 npm install
-cp .env.example .env   # sonra .env'de MONGODB_URI'yi kendi adresinle, JWT_SECRET'ı uzun rastgele bir değerle değiştir
+cp .env.example .env   # sonra .env'de MONGODB_URI'yi kendi adresinle, JWT_SECRET'ı uzun rastgele bir değerle değiştir; CORS_ORIGIN frontend adresi
 npm run seed           # 1 seed kullanıcısı + 6 örnek etkinlik, 2'si geçmiş tarihli (her çalıştırmada önce siler)
 npm run dev            # http://localhost:3000 (node --watch ile)
 npm start              # izlemeden çalıştırma
@@ -23,6 +23,7 @@ Sunucu önce veritabanına bağlanır, sonra portu dinler. Bağlantı başarıl�
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/kampus` | MongoDB bağlantı adresi. Gerçek değer (Atlas: `mongodb+srv://...mongodb.net/kampus`) sadece `.env`'de durur. |
 | `JWT_SECRET` | `buraya-uzun-rastgele-bir-deger-yazin` | Token'ları imzalayan gizli anahtar. Yoksa sunucu açılmaz; kodda yedek değer yok. |
 | `JWT_EXPIRES_IN` | `1h` | Token'ın geçerlilik süresi. Süresi dolan token 401 alır. |
+| `CORS_ORIGIN` | `http://localhost:5173` | Tarayıcıda API'ye istek atmasına izin verilen tek adres (frontend). Harfi harfine eşleşmeli: sonunda `/` yok, `localhost` ile `127.0.0.1` farklı. Yoksa sunucu açılmaz (origin verilmezse `cors` her siteye izin verirdi). |
 
 Rastgele secret üretmek için: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
 
@@ -96,8 +97,8 @@ Bütün hatalar aynı biçimde döner:
 
 | Dosya | İşi |
 | --- | --- |
-| `src/app.js` | Express uygulaması, middleware (`cors`, `express.json`), `/health`, route'lar, 404 ve hata middleware'i |
-| `src/server.js` | `.env`'i okur, `JWT_SECRET` yoksa durur, önce veritabanına bağlanır, sonra portu dinler |
+| `src/app.js` | Express uygulaması, middleware (`cors({ origin: CORS_ORIGIN })`, `express.json`), `/health`, route'lar, 404 ve hata middleware'i |
+| `src/server.js` | `.env`'i okur, `JWT_SECRET` ya da `CORS_ORIGIN` yoksa durur, önce veritabanına bağlanır, sonra portu dinler |
 | `src/middleware/auth.js` | `Authorization: Bearer <token>` başlığını doğrular, `req.user.id`'yi doldurur |
 | `src/models/user-model.js` | User schema'sı ve modeli |
 | `src/controllers/auth-controller.js` | `register`, `login`, `me` |

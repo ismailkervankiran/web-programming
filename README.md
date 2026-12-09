@@ -170,3 +170,56 @@ newman run requests/kampus-api.json   # 27 istek, 57 test
 ```
 
 Ayrıntılar (sözleşme, kimlik ve yetki kuralları, ortam değişkenleri): [`backend/README.md`](backend/README.md).
+
+## Sprint 11 — Frontend ile backend'i bağlama
+
+Sahte veri (`frontend/src/data`) silindi; React arayüzü artık kendi API'mizle konuşuyor. Bütün istekler Axios ile, tek ortak istemciden (`src/api/client.ts`) geçiyor; `fetch` ve kodda sabit adres yok, adres yalnızca `VITE_API_BASE_URL`'den geliyor.
+
+İki terminal, ikisi de açık olmalı:
+
+```bash
+# 1. terminal — backend (http://localhost:3000)
+cd backend
+npm install
+cp .env.example .env   # MONGODB_URI, JWT_SECRET doldur; CORS_ORIGIN=http://localhost:5173
+npm run seed
+npm run dev
+
+# 2. terminal — frontend (http://localhost:5173)
+cd frontend
+npm install
+cp .env.example .env   # VITE_API_BASE_URL=http://localhost:3000
+npm run dev
+```
+
+| Ortam değişkeni | Dosya | Örnek |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | `frontend/.env` | `http://localhost:3000` |
+| `CORS_ORIGIN` | `backend/.env` | `http://localhost:5173` |
+
+`.env` dosyaları repoda yok, sadece `.env.example`'lar var.
+
+| Ne | Nasıl |
+| --- | --- |
+| Liste | `EventsContext` açılışta `GET /events` (başta boş dizi, `loading`, `error`) |
+| Arama, kategori | `GET /events?search=…&category=…` — süzmeyi backend yapar |
+| Ana sayfa | `GET /events/upcoming` |
+| Detay, düzenleme formu | Sayfa kendi verisini `GET /events/:id` ile ister (adres doğrudan açılabilir) |
+| Durumlar | "Yükleniyor…", "Henüz etkinlik yok.", API'ye ulaşılamazsa `role="alert"` hata mesajı, olmayan etkinlikte "Kayıt bulunamadı." |
+| Kayıt, giriş | `POST /auth/register` → `POST /auth/login`; 401 → "E-posta ya da şifre hatalı.", 409 → "Bu e-posta zaten kayıtlı." |
+| Oturum | Token `localStorage`'da; request interceptor her isteğe `Authorization: Bearer …` ekler. Yenilemede `GET /auth/me`, 401 gelirse token silinir. Menüde ad ve "Çıkış" |
+| Korumalı sayfalar | `/admin`, `/admin/new`, `/admin/:id/edit` — token kontrolü bitene kadar "Yükleniyor…", giriş yoksa `/login` |
+| Ekleme, düzenleme, silme | Önce API, sonra state (backend'in yanıtı listeye yazılır, sayfa yenilenmeden görünür). İstek sürerken düğme kilitli ("Gönderiliyor…"), çift tıklama tek kayıt |
+| Sahiplik | Düzenle ve Sil (ve detaydaki "Bu etkinliği güncelle") yalnızca `owner === user._id` ise; asıl kontrol backend'de (403 → "Bu etkinlik size ait değil.") |
+| Tarih | API `GG-AA-YYYY`, `input type="date"` `YYYY-AA-GG`: `utils/format-date.ts`'teki iki dönüştürücü |
+
+| Yeni / değişen dosya | İşi |
+| --- | --- |
+| `frontend/src/api/client.ts` | `axios.create({ baseURL })`, token interceptor'ı, `getErrorMessage` |
+| `frontend/src/api/event-service.ts` | `getEvents`, `getUpcomingEvents`, `getEventById`, `createEvent`, `updateEvent`, `deleteEvent` |
+| `frontend/src/api/auth-service.ts` | `register`, `login`, `getCurrentUser` |
+| `frontend/src/context/AuthContext.tsx` | `user`, `loading`, `login`, `logout` |
+| `frontend/src/context/EventsContext.tsx` | Liste API'den; ekle/güncelle/sil async |
+| `frontend/src/components/layout/ProtectedRoute.tsx` | Giriş isteyen sayfaların sarmalayıcısı |
+| `frontend/src/types/` | `_id`, `owner`, `User` |
+| `backend/src/app.js` | `cors({ origin: process.env.CORS_ORIGIN })` |
