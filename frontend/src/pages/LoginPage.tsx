@@ -1,24 +1,51 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { getErrorMessage, getStatus } from "../api/client";
 
 function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [sent, setSent] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false); // aynı anda iki istek gitmesin
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (sendingRef.current) return;
+
+    // 1. Vizedeki alan kontrolleri
     const found: { email?: string; password?: string } = {};
     if (!email.includes("@")) found.email = "Geçerli bir e-posta girin.";
     if (password.length < 6) found.password = "Şifre en az 6 karakter olmalı.";
     setErrors(found);
-    setSent(Object.keys(found).length === 0);
+    if (Object.keys(found).length > 0) return;
+
+    // 2. Geçtiyse context'teki login; istek sürerken düğme kilitli
+    sendingRef.current = true;
+    setSending(true);
+    setServerError("");
+    try {
+      await login(email.trim(), password);
+      navigate("/admin"); // 3. Başarılıysa yönetim sayfasına
+    } catch (err) {
+      // 4. Hata formun üstünde; yazılanlar silinmez. Hangisinin yanlış olduğu söylenmez.
+      setServerError(getStatus(err) === 401 ? "E-posta ya da şifre hatalı." : getErrorMessage(err));
+      sendingRef.current = false;
+      setSending(false);
+    }
   }
 
   return (
     <>
-      {sent && <p className="mesaj mesaj-basari">Form geçerli. Gerçek giriş Sprint 10'da eklenecek.</p>}
+      {serverError && (
+        <p className="mesaj mesaj-hata" role="alert">
+          {serverError}
+        </p>
+      )}
 
       <form className="form" noValidate onSubmit={handleSubmit}>
         <p className="alan">
@@ -44,8 +71,8 @@ function LoginPage() {
           <span className="hata-metni">{errors.password}</span>
         </p>
         <p className="form-butonlar">
-          <button type="submit" className="buton">
-            Giriş yap
+          <button type="submit" className="buton" disabled={sending}>
+            {sending ? "Giriş yapılıyor…" : "Giriş yap"}
           </button>
         </p>
       </form>
