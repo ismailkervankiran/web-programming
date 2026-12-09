@@ -1,49 +1,84 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
-import type { CampusEvent, Category, EventFormData } from "../types/campus-event";
-import { events as initialEvents } from "../data/events";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { CampusEvent, Category, EventFormData, EventInput } from "../types/campus-event";
+import * as eventService from "../api/event-service";
+import { getErrorMessage } from "../api/client";
+import { inputDateToApi } from "../utils/format-date";
 
 interface EventsContextValue {
   events: CampusEvent[];
-  addEvent: (data: EventFormData) => void;
-  updateEvent: (id: string, data: EventFormData) => void;
-  deleteEvent: (id: string) => void;
+  loading: boolean;
+  error: string;
+  addEvent: (data: EventFormData) => Promise<CampusEvent>;
+  updateEvent: (id: string, data: EventFormData) => Promise<CampusEvent>;
+  deleteEvent: (id: string) => Promise<void>;
 }
 
 const EventsContext = createContext<EventsContextValue | null>(null);
 
-// Form verisini CampusEvent'e çevirir; güncellemede eski afiş korunur
-function toEvent(id: string, data: EventFormData, image?: string): CampusEvent {
+// Form verisini API'nin beklediği gövdeye çevirir: kontenjan sayı, tarih GG-AA-YYYY, owner yok
+function toInput(data: EventFormData): EventInput {
   return {
-    id,
     title: data.title.trim(),
     category: data.category as Category,
-    date: data.date,
+    date: inputDateToApi(data.date),
     time: data.time,
     location: data.location.trim(),
     description: data.description.trim(),
-    capacity: Number(data.capacity),
-    image
+    capacity: Number(data.capacity)
   };
 }
 
+// Backend'deki sıra: tarihe göre, aynı gün saate göre
+function byDate(a: CampusEvent, b: CampusEvent): number {
+  const key = (e: CampusEvent) => `${e.date.split("-").reverse().join("")}${e.time}`;
+  return key(a).localeCompare(key(b));
+}
+
 export function EventsProvider({ children }: { children: ReactNode }) {
-  const [events, setEvents] = useState<CampusEvent[]>(initialEvents);
+  const [events, setEvents] = useState<CampusEvent[]>([]); // sahte liste değil, boş dizi
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // Diziyi değiştirmeden yenisini kurar: ekle [...], güncelle map, sil filter
-  function addEvent(data: EventFormData) {
-    setEvents([...events, toEvent(`event-${Date.now()}`, data)]);
+  // Bileşen ilk açıldığında bir kez: bağımlılık dizisi [] (yoksa istek sonsuz döngüde tekrar eder)
+  useEffect(() => {
+    let ignore = false; // StrictMode'daki ikinci çalıştırmada eski yanıt yazılmasın
+    eventService
+      .getEvents()
+      .then((list) => {
+        if (!ignore) setEvents(list);
+      })
+      .catch((err) => {
+        if (!ignore) setError(getErrorMessage(err));
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Önce API, sonra state: istek başarısızsa ekran yalan söylemez.
+  // State'e form verisi değil backend'in yanıtı (_id ve owner içinde) yazılır.
+  async function addEvent(data: EventFormData) {
+    const created = await eventService.createEvent(toInput(data));
+    setEvents((prev) => [...prev, created].sort(byDate));
+    return created;
   }
 
-  function updateEvent(id: string, data: EventFormData) {
-    setEvents(events.map((e) => (e.id === id ? toEvent(id, data, e.image) : e)));
+  async function updateEvent(id: string, data: EventFormData) {
+    const updated = await eventService.updateEvent(id, toInput(data));
+    setEvents((prev) => prev.map((e) => (e._id === id ? updated : e)).sort(byDate));
+    return updated;
   }
 
-  function deleteEvent(id: string) {
-    setEvents(events.filter((e) => e.id !== id));
+  async function deleteEvent(id: string) {
+    await eventService.deleteEvent(id);
+    setEvents((prev) => prev.filter((e) => e._id !== id));
   }
 
   return (
-    <EventsContext.Provider value={{ events, addEvent, updateEvent, deleteEvent }}>
+    <EventsContext.Provider value={{ events, loading, error, addEvent, updateEvent, deleteEvent }}>
       {children}
     </EventsContext.Provider>
   );

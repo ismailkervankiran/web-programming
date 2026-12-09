@@ -12,7 +12,7 @@ interface Heading {
 // Adres → başlık ve kısa açıklama
 const headings: Heading[] = [
   { path: "/", title: "Kampüs Etkinlikleri", text: "Fakültedeki seminer, atölye ve söyleşileri tek yerden takip edin." },
-  { path: "/events", title: "Tüm Etkinlikler", text: "Ekim ayında kampüste düzenlenen etkinlikler." },
+  { path: "/events", title: "Tüm Etkinlikler", text: "Kampüste düzenlenen tüm etkinlikler." },
   { path: "/admin", title: "Etkinlik Yönetimi" },
   { path: "/admin/new", title: "Etkinlik Ekle" },
   { path: "/login", title: "Giriş Yap" },
