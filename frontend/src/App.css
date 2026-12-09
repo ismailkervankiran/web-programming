@@ -89,6 +89,30 @@ h3 {
   background: var(--renk-ana-koyu);
   color: var(--renk-baslik-yazi);
 }
+/* Giriş yapan kullanıcının adı ve Çıkış düğmesi menünün sağında */
+.menu-kullanici {
+  gap: var(--bosluk-s);
+  align-items: center;
+  margin-left: auto;
+  display: flex;
+}
+.menu-ad {
+  color: var(--renk-baslik-yazi);
+  padding: 0 0.6rem;
+}
+.menu-cikis {
+  min-height: var(--dokunma);
+  border: 2px solid var(--renk-baslik-yazi);
+  border-radius: var(--kose);
+  color: var(--renk-baslik-yazi);
+  font: inherit;
+  cursor: pointer;
+  background: none;
+  padding: 0 var(--bosluk-m);
+}
+.menu-cikis:hover {
+  background: var(--renk-ana-koyu);
+}
 .menu a[aria-current="page"] {
   background: var(--renk-zemin);
   color: var(--renk-ana-koyu);
@@ -367,6 +391,11 @@ footer {
   gap: var(--bosluk-s);
   flex-wrap: wrap;
   display: flex;
+}
+/* İstek sürerken kilitli düğme */
+.buton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .buton-sil {
   background: var(--renk-hata);

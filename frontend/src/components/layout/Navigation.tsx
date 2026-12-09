@@ -1,13 +1,31 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
-const menu = [
-  { to: "/", label: "Ana Sayfa" },
-  { to: "/events", label: "Etkinlikler" },
-  { to: "/admin", label: "Yönetim" },
-  { to: "/login", label: "Giriş" }
-];
-
+// Menü useAuth ile user'a bakıp karar verir
 function Navigation() {
+  const { user, loading, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const menu = [
+    { to: "/", label: "Ana Sayfa" },
+    { to: "/events", label: "Etkinlikler" },
+    // Giriş yapılmışsa Yönetim; yapılmamışsa Giriş ve Kayıt (token kontrolü sürerken ikisi de yok)
+    ...(loading
+      ? []
+      : user
+        ? [{ to: "/admin", label: "Yönetim" }]
+        : [
+            { to: "/login", label: "Giriş" },
+            { to: "/register", label: "Kayıt" }
+          ])
+  ];
+
+  // Çıkış: token silinir, ad kaybolur, ana sayfaya dönülür
+  function handleLogout() {
+    logout();
+    navigate("/");
+  }
+
   return (
     <nav className="menu">
       <ul>
@@ -19,6 +37,14 @@ function Navigation() {
             </NavLink>
           </li>
         ))}
+        {user && (
+          <li className="menu-kullanici">
+            <span className="menu-ad">{user.name}</span>
+            <button type="button" className="menu-cikis" onClick={handleLogout}>
+              Çıkış
+            </button>
+          </li>
+        )}
       </ul>
     </nav>
   );
