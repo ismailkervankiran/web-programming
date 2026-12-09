@@ -1,18 +1,27 @@
 export type Category = "Seminer" | "Atölye" | "Söyleşi" | "Yarışma";
 
+// Backend'in kabul ettiği kategoriler (schema'daki enum ile aynı)
+export const categories: Category[] = ["Seminer", "Atölye", "Söyleşi", "Yarışma"];
+
+// API'den gelen etkinlik: kimlik _id, tarih GG-AA-YYYY, owner sahibinin _id'si
 export interface CampusEvent {
-  id: string;
+  _id: string;
   title: string;
   category: Category;
-  date: string; // YYYY-AA-GG
+  date: string; // GG-AA-YYYY ("15-10-2026")
   time: string; // SS:DD
   location: string;
   description: string;
   capacity: number;
-  image?: string;
+  owner: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-// Formdaki değerler: id yok, input hep metin verdiği için kontenjan string
+// API'ye giden gövde: _id ve owner yok (owner'ı backend token'dan belirler)
+export type EventInput = Omit<CampusEvent, "_id" | "owner" | "createdAt" | "updatedAt">;
+
+// Formdaki değerler: input hep metin verdiği için kontenjan string, tarih YYYY-AA-GG
 export interface EventFormData {
   title: string;
   category: Category | "";
