@@ -1,26 +1,78 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import type { CampusEvent } from "../types/campus-event";
 import { useEvents } from "../context/EventsContext";
-import { findEventById } from "../utils/filter-events";
+import { useAuth } from "../context/AuthContext";
+import { getEventById } from "../api/event-service";
+import { getErrorMessage } from "../api/client";
+import { apiDateToInput } from "../utils/format-date";
 import EventForm from "../components/forms/EventForm";
-import NotFoundPage from "./NotFoundPage";
+import Status from "../components/layout/Status";
 
 function EditEventPage() {
-  const { id } = useParams();
-  const { events, updateEvent } = useEvents();
+  const { id = "" } = useParams();
+  const { updateEvent } = useEvents();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const event = findEventById(events, id ?? "");
+  const [event, setEvent] = useState<CampusEvent | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!event) return <NotFoundPage />;
+  // Adres elle de açılabilir: etkinlik id ile API'den istenir
+  useEffect(() => {
+    let ignore = false;
+    setLoading(true);
+    setError("");
+    getEventById(id)
+      .then((found) => {
+        if (!ignore) setEvent(found);
+      })
+      .catch((err) => {
+        if (!ignore) setError(getErrorMessage(err));
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
+
+  // Sahibi değilse form yerine mesaj (asıl kontrol backend'de: 403)
+  const notOwner = event !== null && user !== null && event.owner !== user._id;
+
+  if (loading || error || !event || notOwner) {
+    return (
+      <>
+        <Status loading={loading} error={notOwner ? "Bu etkinlik size ait değil." : error} />
+        {!loading && (
+          <p>
+            <Link className="buton" to="/admin">
+              ← Yönetime dön
+            </Link>
+          </p>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
       <h2 className="bolum-baslik">Etkinlik Güncelle</h2>
       <EventForm
-        // Etkinlikte kontenjan sayı, formda metin
-        initialData={{ ...event, capacity: String(event.capacity) }}
+        // API'de tarih GG-AA-YYYY, kutuda YYYY-AA-GG; kontenjan etkinlikte sayı, formda metin
+        initialData={{
+          title: event.title,
+          category: event.category,
+          date: apiDateToInput(event.date),
+          time: event.time,
+          location: event.location,
+          capacity: String(event.capacity),
+          description: event.description
+        }}
         submitText="Güncelle"
-        onSubmit={(data) => {
-          updateEvent(event.id, data);
+        onSubmit={async (data) => {
+          await updateEvent(event._id, data); // state'teki eski etkinlik backend'in yanıtıyla değişir
           navigate("/admin");
         }}
       />
