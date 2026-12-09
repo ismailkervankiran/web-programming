@@ -10,6 +10,12 @@ if (!process.env.JWT_SECRET) {
   process.exit(1);
 }
 
+// Origin verilmezse cors her siteye izin verir; bu yüzden o da zorunlu
+if (!process.env.CORS_ORIGIN) {
+  console.error("CORS_ORIGIN tanımlı değil: .env dosyasına frontend adresini ekleyin (.env.example'a bakın)");
+  process.exit(1);
+}
+
 try {
   await connectDatabase();
   app.listen(PORT, () => console.log(`API: http://localhost:${PORT}`));
