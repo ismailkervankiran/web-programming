@@ -9,24 +9,21 @@ import Status from "../components/layout/Status";
 // Detay listeden bulunmaz: adres doğrudan açılabilir, sayfa kendi verisini ister
 function EventDetailPage() {
   const { id = "" } = useParams();
-  const [event, setEvent] = useState<CampusEvent | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // Son yanıt hangi id için geldi: adres değişince loading kendiliğinden true olur
+  const [result, setResult] = useState<{ id: string; event?: CampusEvent; error?: string } | null>(null);
+  const loading = result?.id !== id;
+  const event = loading ? null : (result?.event ?? null);
+  const error = loading ? "" : (result?.error ?? "");
 
   // id değişince yeniden: GET /events/:id (yoksa backend 404 → "Kayıt bulunamadı.")
   useEffect(() => {
     let ignore = false;
-    setLoading(true);
-    setError("");
     getEventById(id)
       .then((found) => {
-        if (!ignore) setEvent(found);
+        if (!ignore) setResult({ id, event: found });
       })
       .catch((err) => {
-        if (!ignore) setError(getErrorMessage(err));
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
+        if (!ignore) setResult({ id, error: getErrorMessage(err) });
       });
     return () => {
       ignore = true;

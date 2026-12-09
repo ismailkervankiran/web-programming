@@ -1,3 +1,4 @@
+import { startTransition } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
@@ -20,10 +21,13 @@ function Navigation() {
           ])
   ];
 
-  // Çıkış: token silinir, ad kaybolur, ana sayfaya dönülür
+  // Çıkış: token silinir, ad kaybolur, ana sayfaya dönülür.
+  // İkisi aynı geçişte: yoksa korumalı sayfa user'ı null görüp önce /login'e atar.
   function handleLogout() {
-    logout();
-    navigate("/");
+    startTransition(() => {
+      logout();
+      navigate("/");
+    });
   }
 
   return (

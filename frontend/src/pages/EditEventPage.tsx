@@ -14,24 +14,21 @@ function EditEventPage() {
   const { updateEvent } = useEvents();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [event, setEvent] = useState<CampusEvent | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // Son yanıt hangi id için geldi: adres değişince loading kendiliğinden true olur
+  const [result, setResult] = useState<{ id: string; event?: CampusEvent; error?: string } | null>(null);
+  const loading = result?.id !== id;
+  const event = loading ? null : (result?.event ?? null);
+  const error = loading ? "" : (result?.error ?? "");
 
   // Adres elle de açılabilir: etkinlik id ile API'den istenir
   useEffect(() => {
     let ignore = false;
-    setLoading(true);
-    setError("");
     getEventById(id)
       .then((found) => {
-        if (!ignore) setEvent(found);
+        if (!ignore) setResult({ id, event: found });
       })
       .catch((err) => {
-        if (!ignore) setError(getErrorMessage(err));
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
+        if (!ignore) setResult({ id, error: getErrorMessage(err) });
       });
     return () => {
       ignore = true;
